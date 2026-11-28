@@ -641,6 +641,17 @@ footer button{background:none;border:0;color:var(--dim);font:14px Roboto,sans-se
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const L = window.I18N;
   const DEFAULTS = { dl: "", don: "", itch: "" };           // Links stehen im Admin-Panel
+  // Auf GitHub Pages: neuestes Release automatisch als Spiel-Download nehmen (ZIP im Release genuegt)
+  const ghRelease = async () => {
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/); if (!m) return;
+    const repo = location.pathname.split("/").filter(Boolean)[0] || (m[1] + ".github.io");
+    try {
+      const r = await fetch(`https://api.github.com/repos/${m[1]}/${repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!r.ok) return;
+      const j = await r.json(), a = (j.assets || []).find(x => /\.zip$/i.test(x.name)) || (j.assets || []).find(x => /\.7z$/i.test(x.name));   // nur das ganze Spiel als ZIP, keine einzelne .exe
+      if (a && okUrl(a.browser_download_url) && !okUrl(cfg.dl)) { cfg = { ...cfg, dl: a.browser_download_url }; apply(); }
+    } catch (e) {}
+  };
   const ADMIN_HASH = "94b966c5f8198d0b50cd5a2ca13adc0ce15fa8960a79858d2294159d352d0f34";
 
   // ---------------- Sprache ----------------
@@ -1366,6 +1377,7 @@ footer button{background:none;border:0;color:var(--dim);font:14px Roboto,sans-se
   $("admlock").addEventListener("click", () => { try { localStorage.removeItem("ar_admin"); } catch (e) {} admOpen = false; $("admdlg").close(); });
 
   apply();
+  if (!ONCLAUDE) ghRelease();
 }
 </script>
 </body>
